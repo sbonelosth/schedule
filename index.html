@@ -137,7 +137,7 @@ const ord = n => {
 }
 const spaced = s => s.toUpperCase().split("").join(" ")
 const now = new Date()
-const next = new Date(now.getFullYear(), now.getMonth() + 1, 1)
+const next = new Date(now.getFullYear(), now.getMonth(), 1)
 months.forEach((m, i) => {
   const o = document.createElement("option")
   o.value = i
