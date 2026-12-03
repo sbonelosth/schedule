@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Schedule Predictor: Will They Stream?</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #1d1228;
+  --card: #2a1b3a;
+  --ink: #f1e6d8;
+  --soft: #b9a6cc;
+  --lilac: #d6a8f0;
+  --violet: #8b5fbf;
+  --gold: #e0b872;
+  --line: #4a3563;
+  color-scheme: dark;
+  box-sizing: border-box;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    --bg: #f4ebfa;
+    --card: #ffffff;
+    --ink: #2b1a3d;
+    --soft: #6d5782;
+    --lilac: #8b3fc0;
+    --violet: #7447a8;
+    --gold: #9a6a14;
+    --line: #dccbea;
+    color-scheme: light;
+  }
+}
+*, *::before, *::after { box-sizing: border-box; }
+html { scroll-padding-top: env(safe-area-inset-top, 0px); }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: "Fredoka", "Trebuchet MS", system-ui, sans-serif;
+  line-height: 1.5;
+}
+main { max-width: 860px; margin: 0 auto; padding: 28px 18px 60px; }
+h1 { font-size: clamp(2rem, 7vw, 3.4rem); line-height: 1.05; margin: 0 0 8px; font-weight: 700; }
+h1 span { color: var(--lilac); }
+.sub { color: var(--soft); margin: 0 0 24px; max-width: 52ch; }
+.cat { font-size: 2.6rem; letter-spacing: 6px; margin-bottom: 6px; }
+.panel { background: var(--card); border: 2px solid var(--line); border-radius: 22px; padding: 18px; }
+.controls { display: flex; flex-wrap: wrap; gap: 14px; align-items: end; margin-bottom: 16px; }
+label { display: flex; flex-direction: column; gap: 4px; font-size: .9rem; color: var(--soft); }
+select, input[type=number] {
+  font: inherit; color: var(--ink); background: var(--bg);
+  border: 2px solid var(--line); border-radius: 12px; padding: 8px 10px;
+}
+input[type=range] { accent-color: var(--violet); width: 190px; }
+button {
+  font: inherit; font-weight: 500; cursor: pointer; color: var(--bg);
+  background: var(--lilac); border: 0; border-radius: 999px; padding: 10px 20px;
+}
+button.alt { background: transparent; color: var(--ink); border: 2px solid var(--line); }
+button:hover { filter: brightness(1.08); }
+button:focus-visible, select:focus-visible, input:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+pre {
+  margin: 0; padding: 16px; background: var(--bg); border-radius: 14px;
+  overflow-x: auto; font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-size: .82rem; line-height: 1.55; white-space: pre; max-height: 460px; overflow-y: auto;
+}
+.row { display: flex; gap: 10px; margin-top: 14px; align-items: center; flex-wrap: wrap; }
+.hint { color: var(--soft); font-size: .85rem; }
+h2 { font-size: 1.7rem; margin: 48px 0 6px; }
+.slide { min-height: 270px; display: flex; flex-direction: column; justify-content: center; gap: 10px; }
+.slide h3 { margin: 0; font-size: clamp(1.4rem, 5vw, 2rem); line-height: 1.15; color: var(--lilac); }
+.slide p { margin: 0; font-size: 1.08rem; max-width: 58ch; }
+.big { font-size: clamp(2.6rem, 11vw, 4.5rem); font-weight: 700; color: var(--gold); line-height: 1; }
+.bars { display: flex; align-items: end; gap: 10px; height: 150px; margin-top: 6px; }
+.bar { flex: 1; background: var(--violet); border-radius: 10px 10px 0 0; position: relative; min-width: 0; }
+.bar.low { background: var(--gold); }
+.bar b { position: absolute; top: -22px; left: 0; right: 0; text-align: center; font-size: .85rem; font-weight: 500; }
+.bar i { position: absolute; bottom: -22px; left: 0; right: 0; text-align: center; font-size: .8rem; font-style: normal; color: var(--soft); }
+.nav { display: flex; justify-content: space-between; align-items: center; margin-top: 30px; gap: 10px; }
+.dots { display: flex; gap: 7px; flex-wrap: wrap; justify-content: center; }
+.dot { width: 11px; height: 11px; border-radius: 50%; background: var(--line); padding: 0; border: 0; }
+.dot[aria-current=true] { background: var(--lilac); }
+footer { margin-top: 40px; color: var(--soft); font-size: .85rem; }
+@media (max-width: 520px) { .controls label, input[type=range] { width: 100%; } }
+</style>
+</head>
+<body>
+<main>
+<div class="cat" aria-hidden="true">😼🎧☕</div>
+<h1>Will they stream?<br><span>Well.. finf out</span></h1>
+<p class="sub">Pick a month and the predictor writes a Discord-ready schedule in the classic style. It is extremely confident about the X.</p>
+
+<section class="panel" aria-label="Predictor">
+  <div class="controls">
+    <label>Month<select id="month"></select></label>
+    <label>Year<input id="year" type="number" min="2000" max="2100" style="width:96px"></label>
+    <button id="go">Show Schedule</button>
+  </div>
+  <div id="result" hidden>
+  <pre id="out" tabindex="0" aria-live="polite"></pre>
+  <div class="row">
+    <button id="copy">Copy for Discord</button>
+    <span class="hint" id="msg">This prediction is historically accurate.</span>
+  </div>
+  </div>
+</section>
+
+<h2>Memory lane</h2>
+<p class="sub">Based on seven months of real schedules</p>
+<section class="panel" aria-label="Slideshow">
+  <div class="slide" id="slide" aria-live="polite"></div>
+  <div class="nav">
+    <button class="alt" id="prev">Back</button>
+    <div class="dots" id="dots"></div>
+    <button id="next">Next</button>
+  </div>
+</section>
+<footer>Made for fun. The data is real, the predictions are not.</footer>
+</main>
+<script>
+const months = ["January","February","March","April","May","June","July","August","September","October","November","December"]
+const days = ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"]
+const excuses = ["Away for PAX","Gym day, sorry","Editing, no stream today","Cooking stream coming next month, promise","Rough draft, will fix later","Subject to change (it changed)","Touching grass","Community night has been moved","Mercury is in retrograde","Cat said no","Lego Batman is calling","Birthday tonight"]
+const news = ["hey guys trying a new schedule, sorry for the lack of streams 🙁","what the HELL happened to the first half of the year","ROUGH DRAFT - will fix later tonight 🙂","this is only a trial period so i can get used to the workflow","subject to change and will fill more details when i get more info","thanks for being patient"]
+const extras = ["Community night!","Sponsored stream YIPPIE","Late stream","Yakuza finale night","Cosplay stream"]
+const $ = id => document.getElementById(id)
+const pick = list => list[Math.floor(Math.random() * list.length)]
+const ord = n => {
+  const v = n % 100
+  if (v >= 11 && v <= 13) return n + "th"
+  return n + (["th","st","nd","rd"][n % 10] || "th")
+}
+const spaced = s => s.toUpperCase().split("").join(" ")
+const now = new Date()
+const next = new Date(now.getFullYear(), now.getMonth() + 1, 1)
+months.forEach((m, i) => {
+  const o = document.createElement("option")
+  o.value = i
+  o.textContent = m
+  $("month").appendChild(o)
+})
+$("month").value = next.getMonth()
+$("year").value = next.getFullYear()
+
+function build() {
+  const m = +$("month").value
+  const y = +$("year").value
+  const chance = 1
+  const total = new Date(y, m + 1, 0).getDate()
+  const name = months[m]
+  const lines = []
+  lines.push("╔════════════════════════════════════════╗")
+  lines.push("      ✧･ﾟ: *✧･ﾟ:* ** " + spaced(name) + "   S C H E D U L E  ** *:･ﾟ✧*:･ﾟ✧")
+  lines.push("╚════════════════════════════════════════╝")
+  lines.push("")
+  lines.push("ミ★ NEWS:  " + pick(news))
+  lines.push("")
+  for (let d = 1; d <= total; d++) {
+    const dow = new Date(y, m, d).getDay()
+    const label = "__**" + days[dow] + " " + ord(d) + " " + name + "**__: "
+    if (Math.random() < chance) {
+      lines.push(label + "❌" + (Math.random() < 0.35 ? " - " + pick(excuses) : ""))
+    } else {
+      lines.push(label + "Stream" + (Math.random() < 0.3 ? " - " + pick(extras) : ""))
+    }
+    if (dow === 0 && d !== total) lines.push("")
+  }
+  lines.push("")
+  lines.push("")
+  lines.push("@everyone  <a:Chatting:1102262872156946493>")
+  $("out").textContent = lines.join("\n")
+  const streams = lines.filter(l => l.endsWith("Stream") || l.includes(": Stream")).length
+  $("msg").textContent = streams === 0 ? "Zero streams predicted. Bold, but fair." : streams + " surprise stream" + (streams === 1 ? "" : "s") + " predicted. Do not get your hopes up."
+}
+$("go").onclick = () => {
+  build()
+  $("result").hidden = false
+}
+$("copy").onclick = async () => {
+  try {
+    await navigator.clipboard.writeText($("out").textContent)
+    $("msg").textContent = "Copied. Go ping @everyone."
+  } catch (e) {
+    const r = document.createRange()
+    r.selectNodeContents($("out"))
+    const s = getSelection()
+    s.removeAllRanges()
+    s.addRange(r)
+    $("msg").textContent = "Selected. Press copy on your keyboard."
+  }
+}
+
+const rates = [["May",74],["Jun",70],["Jul",61],["Aug",61],["Sep",67],["Oct",48],["Nov",53]]
+const slides = [
+  { t: "The stream rate has been sliding", html: '<div class="bars" style="margin-bottom:34px">' + rates.map(r => '<div class="bar' + (r[1] < 55 ? ' low' : '') + '" style="height:' + r[1] * 1.8 + 'px"><b>' + r[1] + '%</b><i>' + r[0] + '</i></div>').join("") + '</div><p>October includes four days away at PAX. Without them it is still only about 56%.</p>' },
+  { t: "November: the 4 day week trial", html: "<p>Never more than two stream days in a row, and an announcement about longer, better quality streams. Earlier months had runs of up to six, like May 25 to 30.</p><p>Quality over quantity, said the X.</p>" },
+  { t: "Monday and Sunday are the reliable ones", html: '<div class="big">76%</div><p>That is the best weekday. Wednesday sits at 45%, so the middle of the week is basically a rumour.</p>' },
+  { t: "The myth of the fixed Thursday", html: '<div class="big">62%</div><p>Thursday looked locked in during November. Across all seven months it is just 62%. The pattern was a trap.</p>' },
+  { t: "8 years on Twitch, twice", html: "<p>The July schedule celebrates 8 years on Twitch on July 28. The August schedule does it again on August 16, as an 8 hour stream.</p><p>Either it is a very long anniversary or someone copy pasted. Nobody will ever know.</p>" },
+  { t: "Calendar typos and one very long June", html: "<p>Saturday 4th June appears in July, Sunday 7th May appears in June, and June ends on Tuesday the 20th.</p><p>Even the dates were a rough draft.</p>" },
+  { t: "Verdict", html: '<div class="big">❌</div><p>Sponsors, community nights, trips and milestones drive the schedule, so no weekday model can predict it. The joke holds up. The predictor above is, statistically, very competitive.</p>' }
+]
+let cur = 0
+function show(i) {
+  cur = (i + slides.length) % slides.length
+  const s = slides[cur]
+  $("slide").innerHTML = "<h3></h3>" + s.html
+  $("slide").firstChild.textContent = s.t
+  $("dots").innerHTML = ""
+  slides.forEach((_, k) => {
+    const b = document.createElement("button")
+    b.className = "dot"
+    b.setAttribute("aria-label", "Slide " + (k + 1))
+    if (k === cur) b.setAttribute("aria-current", "true")
+    b.onclick = () => show(k)
+    $("dots").appendChild(b)
+  })
+}
+$("prev").onclick = () => show(cur - 1)
+$("next").onclick = () => show(cur + 1)
+document.addEventListener("keydown", e => {
+  if (e.target.matches("input, select")) return
+  if (e.key === "ArrowLeft") show(cur - 1)
+  if (e.key === "ArrowRight") show(cur + 1)
+})
+show(0)
+</script>
+</body>
+</html>
